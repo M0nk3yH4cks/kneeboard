@@ -288,6 +288,11 @@ function WeightsPanel({ ofp }: { ofp: SimBriefOFP }) {
   const w = ofp.weights;
   if (!w) return null;
 
+  // Calculate missing weights if possible
+  const calcZfw = w.zfw || (w.oew && w.payload ? (parseInt(w.oew) + parseInt(w.payload)).toString() : undefined);
+  const calcTow = w.tow || (calcZfw && ofp.fuel?.plan_takeoff ? (parseInt(calcZfw) + parseInt(ofp.fuel.plan_takeoff)).toString() : undefined);
+  const calcLdw = w.ldw || (calcTow && ofp.fuel?.enroute_burn ? (parseInt(calcTow) - parseInt(ofp.fuel.enroute_burn)).toString() : undefined);
+
   const pctBar = (val: string | undefined, max: string | undefined) => {
     if (!val || !max) return null;
     const v = parseInt(val);
@@ -307,17 +312,20 @@ function WeightsPanel({ ofp }: { ofp: SimBriefOFP }) {
       <Row l="PAX / CARGO" v={`${w.pax_count || '-'} pax / ${fmtNum(w.cargo)}`} />
       <Row l="PAYLOAD" v={fmtNum(w.payload)} />
       <div>
-        <Row l="ZFW" v={`${fmtNum(w.zfw)} / ${fmtNum(w.zfw_max)}`} />
-        {pctBar(w.zfw, w.zfw_max)}
+        <Row l="ZFW" v={`${fmtNum(calcZfw)} / ${fmtNum(w.zfw_max)}`} />
+        {pctBar(calcZfw, w.zfw_max)}
       </div>
+      {w.zfw_cg && <Row l="ZFW CG" v={w.zfw_cg} />}
       <div>
-        <Row l="TOW" v={`${fmtNum(w.tow)} / ${fmtNum(w.tow_max)}`} />
-        {pctBar(w.tow, w.tow_max)}
+        <Row l="TOW" v={`${fmtNum(calcTow)} / ${fmtNum(w.tow_max)}`} />
+        {pctBar(calcTow, w.tow_max)}
       </div>
+      {w.tow_cg && <Row l="TOW CG" v={w.tow_cg} />}
       <div>
-        <Row l="LDW" v={`${fmtNum(w.ldw)} / ${fmtNum(w.ldw_max)}`} />
-        {pctBar(w.ldw, w.ldw_max)}
+        <Row l="LDW" v={`${fmtNum(calcLdw)} / ${fmtNum(w.ldw_max)}`} />
+        {pctBar(calcLdw, w.ldw_max)}
       </div>
+      {w.ldw_cg && <Row l="LDW CG" v={w.ldw_cg} />}
     </Card>
   );
 }

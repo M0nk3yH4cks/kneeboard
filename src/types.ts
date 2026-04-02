@@ -93,10 +93,13 @@ export interface SimBriefWeights {
   payload?: string;
   zfw?: string;
   zfw_max?: string;
+  zfw_cg?: string;
   tow?: string;
   tow_max?: string;
+  tow_cg?: string;
   ldw?: string;
   ldw_max?: string;
+  ldw_cg?: string;
   est_ldw?: string;
 }
 

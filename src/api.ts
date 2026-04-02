@@ -69,6 +69,8 @@ export async function fetchSimBrief(usernameOrId: string): Promise<SimBriefOFP> 
     data.navlog.fix = [data.navlog.fix];
   }
 
+  console.log('SimBrief weights:', data.weights);
+
   return data as SimBriefOFP;
 }
 
