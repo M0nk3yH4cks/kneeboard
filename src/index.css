@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/* ════════════════════════════════════════
+   MSFS Kneeboard — Custom Styles
+   ════════════════════════════════════════ */
+
+/* ---- Base ---- */
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  @apply bg-slate-950 text-slate-200 min-h-screen;
+}
+
+/* ---- Scrollbar (dark theme) ---- */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-slate-900;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-700 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-600;
+}
+
+/* ---- Card ---- */
+
+.kb-card {
+  @apply bg-slate-900/80 backdrop-blur-sm rounded-lg border border-slate-800/60 p-3 shadow-lg;
+}
+
+.kb-card-header {
+  @apply text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2 pb-1.5 border-b border-slate-700/40;
+}
+
+/* ---- Inputs ---- */
+
+.kb-input {
+  @apply w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200
+         placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/60
+         transition-all duration-200;
+}
+
+/* ---- Buttons ---- */
+
+.kb-btn {
+  @apply bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white font-semibold text-sm
+         rounded-lg px-4 py-2.5 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed
+         focus:outline-none focus:ring-2 focus:ring-amber-400/50 shadow-md;
+}
+
+.kb-btn-sec {
+  @apply bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-300 text-xs
+         rounded-lg px-3 py-1.5 transition-all duration-200 border border-slate-700
+         focus:outline-none focus:ring-2 focus:ring-slate-500/50;
+}
+
+/* ---- Spinner ---- */
+
+.spinner {
+  @apply inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---- Tab indicator pulse ---- */
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.live-dot {
+  @apply inline-block w-1.5 h-1.5 rounded-full bg-emerald-500;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* ════════════════════════════════════════
+   Print styles — one-page briefing
+   ════════════════════════════════════════ */
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 9pt !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  /* Override dark backgrounds */
+  .kb-card {
+    background: white !important;
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    padding: 4px 6px !important;
+    margin-bottom: 4px !important;
+    page-break-inside: avoid;
+  }
+
+  .kb-card-header {
+    color: #333 !important;
+    border-bottom: 1px solid #ccc !important;
+    font-size: 8pt !important;
+    margin-bottom: 2px !important;
+    padding-bottom: 1px !important;
+  }
+
+  /* Reset colors for print */
+  * {
+    color: black !important;
+    background: transparent !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+
+  /* Monospace blocks */
+  .font-mono {
+    font-size: 8pt !important;
+  }
+
+  /* Compact grid */
+  main {
+    padding: 4px !important;
+  }
+
+  .grid {
+    gap: 4px !important;
+  }
+
+  .space-y-3 > * + * {
+    margin-top: 4px !important;
+  }
+
+  /* Force two-column layout */
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  /* Ensure route text wraps */
+  .break-words {
+    word-break: break-all !important;
+  }
+
+  /* Hide details/summary interactive elements */
+  details {
+    display: block !important;
+  }
+
+  details[open] > summary {
+    display: none;
+  }
+
+  summary {
+    display: none;
+  }
+
+  details > :not(summary) {
+    display: block !important;
+  }
+
+  /* textarea as plain text */
+  textarea {
+    border: 1px solid #ccc !important;
+    resize: none !important;
+    font-size: 8pt !important;
+    min-height: 30px !important;
+    height: auto !important;
+  }
+}
