@@ -19,7 +19,7 @@ import type {
    ──────────────────────────────── */
 
 const CORS_PROXIES = [
-  (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  (url: string) => `https://api.allorigins.io/raw?url=${encodeURIComponent(url)}`,
   (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
 ];
 
@@ -53,7 +53,7 @@ export async function fetchSimBrief(usernameOrId: string): Promise<SimBriefOFP> 
   const param = isNumeric ? 'userid' : 'username';
   const url = `https://www.simbrief.com/api/xml.fetcher.php?${param}=${encodeURIComponent(usernameOrId.trim())}&json=1`;
 
-  const res = await fetch(url);
+  const res = await fetchWithCorsProxy(url);
   if (!res.ok) {
     throw new Error(`SimBrief returned ${res.status}. Check your username or Pilot ID.`);
   }

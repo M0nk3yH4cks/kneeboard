@@ -2,10 +2,17 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchSimBrief, fetchVatsimData, fetchWeather, getRelevantControllers, fetchVatsimMetar } from './api';
 import type { SimBriefOFP, VatsimController, WeatherInfo, SimBriefAirport } from './types';
 import { FACILITY_TYPES, FLIGHT_CAT_CLASS } from './types';
+import { cn } from './utils/cn';
 
 /* ════════════════════════════════════════
    Utility helpers
    ════════════════════════════════════════ */
+
+function safeInt(v: string | undefined): number {
+  if (!v) return 0;
+  const n = parseInt(v, 10);
+  return isNaN(n) ? 0 : n;
+}
 
 function fmtSec(s: string | undefined): string {
   if (!s) return '--:--';
@@ -59,7 +66,7 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={`kb-card border-l-4 ${borderColors[accent] ?? borderColors.amber} ${className}`}>
+    <div className={cn('kb-card border-l-4', borderColors[accent] ?? borderColors.amber, className)}>
       <div className="kb-card-header">{title}</div>
       {children}
     </div>
@@ -77,8 +84,17 @@ function Row({ l, v, mono = true }: { l: string; v: string; mono?: boolean }) {
 
 function Badge({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${className}`}>
+    <span className={cn('text-[10px] font-mono px-1.5 py-0.5 rounded', className)}>
       {children}
+    </span>
+  );
+}
+
+function ChartLinks({ icao }: { icao: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 ml-1">
+      <a href={`https://chartfox.org/${icao}`} target="_blank" rel="noopener noreferrer" className="text-[9px] text-sky-500 hover:text-sky-400 underline">CF↗</a>
+      <a href={`https://charts.navigraph.com/${icao}`} target="_blank" rel="noopener noreferrer" className="text-[9px] text-violet-500 hover:text-violet-400 underline">NAV↗</a>
     </span>
   );
 }
@@ -130,7 +146,8 @@ function FlightHeader({ ofp }: { ofp: SimBriefOFP }) {
         <div>
           <span className="text-[9px] uppercase tracking-widest text-slate-600">DEPARTURE</span>
           <p className="text-xs text-slate-300">
-            <span className="font-mono font-bold text-emerald-400">{ofp.origin?.icao_code}</span>{' '}
+            <span className="font-mono font-bold text-emerald-400">{ofp.origin?.icao_code}</span>
+            <ChartLinks icao={ofp.origin?.icao_code || ''} />{' '}
             {ofp.origin?.name}
           </p>
           {ofp.origin?.plan_rwy && (
@@ -144,7 +161,8 @@ function FlightHeader({ ofp }: { ofp: SimBriefOFP }) {
         <div>
           <span className="text-[9px] uppercase tracking-widest text-slate-600">ARRIVAL</span>
           <p className="text-xs text-slate-300">
-            <span className="font-mono font-bold text-rose-400">{ofp.destination?.icao_code}</span>{' '}
+            <span className="font-mono font-bold text-rose-400">{ofp.destination?.icao_code}</span>
+            <ChartLinks icao={ofp.destination?.icao_code || ''} />{' '}
             {ofp.destination?.name}
           </p>
           {ofp.destination?.plan_rwy && (
@@ -180,10 +198,10 @@ function RoutePanel({ ofp }: { ofp: SimBriefOFP }) {
   let sid = '',
     star = '';
   for (const f of fixes) {
-    if (f.is_sid_star === '1' && f.via_airway) {
-      if (f.stage === 'CLB' && !sid) sid = f.via_airway;
-      if (f.stage === 'DSC') star = f.via_airway;
-    }
+      if (f.is_sid_star === '1' && f.via_airway) {
+        if (f.stage === 'CLB' && !sid) sid = f.via_airway;
+        if (f.stage === 'DSC' || f.stage === 'DES') star = f.via_airway;
+      }
   }
 
   const windComp = ofp.general?.avg_wind_comp
@@ -289,15 +307,15 @@ function WeightsPanel({ ofp }: { ofp: SimBriefOFP }) {
   if (!w) return null;
 
   // Calculate missing weights if possible
-  const calcZfw = w.zfw || (w.oew && w.payload ? (parseInt(w.oew) + parseInt(w.payload)).toString() : undefined);
-  const calcTow = w.tow || (calcZfw && ofp.fuel?.plan_takeoff ? (parseInt(calcZfw) + parseInt(ofp.fuel.plan_takeoff)).toString() : undefined);
-  const calcLdw = w.ldw || (calcTow && ofp.fuel?.enroute_burn ? (parseInt(calcTow) - parseInt(ofp.fuel.enroute_burn)).toString() : undefined);
+  const calcZfw = w.zfw || (w.oew && w.payload ? (safeInt(w.oew) + safeInt(w.payload)).toString() : undefined);
+  const calcTow = w.tow || (calcZfw && ofp.fuel?.plan_takeoff ? (safeInt(calcZfw) + safeInt(ofp.fuel.plan_takeoff)).toString() : undefined);
+  const calcLdw = w.ldw || (calcTow && ofp.fuel?.enroute_burn ? (safeInt(calcTow) - safeInt(ofp.fuel.enroute_burn)).toString() : undefined);
 
   const pctBar = (val: string | undefined, max: string | undefined) => {
     if (!val || !max) return null;
-    const v = parseInt(val);
-    const m = parseInt(max);
-    if (isNaN(v) || isNaN(m) || m === 0) return null;
+    const v = safeInt(val);
+    const m = safeInt(max);
+    if (m === 0) return null;
     const pct = Math.min((v / m) * 100, 100);
     const color = pct > 95 ? 'bg-red-500' : pct > 85 ? 'bg-amber-500' : 'bg-emerald-500';
     return (
@@ -344,10 +362,12 @@ function WeatherPanel({
   airports,
   wxMap,
   ofp,
+  loading = false,
 }: {
   airports: AptWx[];
   wxMap: Record<string, WeatherInfo>;
   ofp?: SimBriefOFP;
+  loading?: boolean;
 }) {
   const sbApt = (icao: string): SimBriefAirport | undefined => {
     if (!ofp) return undefined;
@@ -374,18 +394,23 @@ function WeatherPanel({
             >
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="font-mono font-bold text-sm text-slate-100">{a.icao}</span>
+                <ChartLinks icao={a.icao} />
                 <span className="text-[10px] text-slate-500 uppercase">{a.label}</span>
                 {a.rwy && (
                   <Badge className="bg-slate-800 text-slate-400">RWY {a.rwy}</Badge>
                 )}
                 {cat && (
-                  <Badge className={`font-bold ${FLIGHT_CAT_CLASS[cat] || ''}`}>{cat}</Badge>
+                  <Badge className={cn('font-bold', FLIGHT_CAT_CLASS[cat])}>{cat}</Badge>
                 )}
               </div>
 
               {rawM ? (
                 <div className="bg-slate-800/50 rounded-lg p-2 font-mono text-[11px] text-slate-300 break-words leading-relaxed">
                   {rawM}
+                </div>
+              ) : loading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span className="spinner" /> Loading METAR…
                 </div>
               ) : (
                 <p className="text-xs text-slate-600 italic">No METAR available</p>
@@ -536,12 +561,13 @@ function AlternatePanel({
     <Card title="🔄  ALTERNATE" accent="red">
       <div className="flex items-center gap-2 flex-wrap mb-1">
         <span className="font-mono font-bold text-sm text-slate-100">{alt.icao_code}</span>
+        <ChartLinks icao={alt.icao_code} />
         <span className="text-xs text-slate-400">{alt.name}</span>
         {alt.plan_rwy && (
           <Badge className="bg-slate-800 text-slate-500">RWY {alt.plan_rwy}</Badge>
         )}
         {cat && (
-          <Badge className={`font-bold ${FLIGHT_CAT_CLASS[cat] || ''}`}>{cat}</Badge>
+          <Badge className={cn('font-bold', FLIGHT_CAT_CLASS[cat])}>{cat}</Badge>
         )}
       </div>
       {rawM && (
@@ -753,6 +779,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'brief' | 'wx' | 'atc'>('brief');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
 
   // ---- helpers ----
   const airportList = useCallback((): string[] => {
@@ -849,23 +876,26 @@ export default function App() {
     if (a.length) await fetchLive(a);
   }, [airportList, fetchLive]);
 
+  refreshRef.current = refresh;
+
   // auto-refresh
   useEffect(() => {
     if (ready) {
       timerRef.current = setInterval(() => {
-        refresh();
+        refreshRef.current?.();
       }, 180_000);
       return () => {
         if (timerRef.current) clearInterval(timerRef.current);
       };
     }
-  }, [ready, refresh]);
+  }, [ready]);
 
   const goBack = () => {
     setReady(false);
     setOfp(null);
     setWxMap({});
     setControllers([]);
+    setLastRefresh('');
     if (timerRef.current) clearInterval(timerRef.current);
   };
 
@@ -1083,11 +1113,12 @@ export default function App() {
               <button
                 key={t.key}
                 onClick={() => setActiveTab(t.key)}
-                className={`px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap ${
+                className={cn(
+                  'px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap',
                   activeTab === t.key
                     ? 'bg-amber-600 text-white font-semibold'
-                    : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
-                }`}
+                    : 'bg-slate-800 text-slate-400 hover:bg-slate-700',
+                )}
               >
                 {t.label}
               </button>
@@ -1128,7 +1159,7 @@ export default function App() {
 
           {/* RIGHT */}
           <div className="space-y-3">
-            <WeatherPanel airports={aptWxList} wxMap={wxMap} ofp={ofp ?? undefined} />
+            <WeatherPanel airports={aptWxList} wxMap={wxMap} ofp={ofp ?? undefined} loading={vLoading} />
             <ATCPanel controllers={controllers} loading={vLoading} />
             {ofp && <AlternatePanel ofp={ofp} wxMap={wxMap} />}
             <NOTAMPanel airports={apts} />
@@ -1153,7 +1184,7 @@ export default function App() {
           )}
           {activeTab === 'wx' && (
             <>
-              <WeatherPanel airports={aptWxList} wxMap={wxMap} ofp={ofp ?? undefined} />
+              <WeatherPanel airports={aptWxList} wxMap={wxMap} ofp={ofp ?? undefined} loading={vLoading} />
               <NOTAMPanel airports={apts} />
             </>
           )}
@@ -1163,7 +1194,7 @@ export default function App() {
           {/* If no OFP and on brief tab, redirect to wx */}
           {activeTab === 'brief' && !ofp && (
             <>
-              <WeatherPanel airports={aptWxList} wxMap={wxMap} />
+              <WeatherPanel airports={aptWxList} wxMap={wxMap} loading={vLoading} />
               <ATCPanel controllers={controllers} loading={vLoading} />
               <NOTAMPanel airports={apts} />
             </>
